@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waveform Modular — Handbuilt Eurorack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B0D;
+    --panel:#17171A;
+    --panel-line:#2A2A2E;
+    --paper:#EDEAE3;
+    --amber:#FF8A3D;
+    --cyan:#5EEAD4;
+    --muted:#8B8B92;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Public Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--amber); color:var(--ink);}
+
+  .mono{font-family:'JetBrains Mono', monospace;}
+
+  a{color:inherit;}
+
+  /* focus visibility */
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--cyan);
+    outline-offset:3px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 5vw;
+    background:linear-gradient(to bottom, rgba(11,11,13,0.9), transparent);
+  }
+  .logo{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:800;
+    font-size:15px;
+    letter-spacing:0.08em;
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 8px var(--amber);
+  }
+  .navlinks{display:flex; gap:36px; font-size:13px; letter-spacing:0.04em;}
+  .navlinks a{text-decoration:none; color:var(--muted); transition:color .2s;}
+  .navlinks a:hover{color:var(--paper);}
+  @media (max-width:720px){ .navlinks{display:none;} }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100svh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding:0 5vw;
+    position:relative;
+  }
+  .hero-inner{
+    display:grid;
+    grid-template-columns:1.1fr 1fr;
+    gap:48px;
+    align-items:center;
+    max-width:1280px;
+    margin:0 auto;
+    width:100%;
+    padding-top:80px;
+  }
+  @media (max-width:900px){ .hero-inner{grid-template-columns:1fr;} }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--cyan);
+    letter-spacing:0.15em;
+    text-transform:uppercase;
+    margin-bottom:20px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{
+    content:'';
+    width:22px; height:1px;
+    background:var(--cyan);
+  }
+
+  h1{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:clamp(34px, 5.2vw, 62px);
+    line-height:1.05;
+    letter-spacing:-0.01em;
+  }
+  h1 em{
+    font-style:normal;
+    color:var(--amber);
+  }
+  .hero p.lede{
+    margin-top:22px;
+    font-size:17px;
+    line-height:1.65;
+    color:#C7C4BC;
+    max-width:46ch;
+  }
+  .hero-ctas{
+    margin-top:34px;
+    display:flex; gap:14px; flex-wrap:wrap;
+  }
+  .btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.04em;
+    padding:14px 22px;
+    border-radius:2px;
+    text-decoration:none;
+    display:inline-flex; align-items:center; gap:8px;
+    transition:transform .15s ease, background .2s ease, border-color .2s ease;
+    cursor:pointer; border:1px solid transparent;
+  }
+  .btn-primary{
+    background:var(--amber); color:var(--ink); font-weight:700;
+  }
+  .btn-primary:hover{transform:translateY(-2px);}
+  .btn-ghost{
+    border-color:var(--panel-line); color:var(--paper);
+  }
+  .btn-ghost:hover{border-color:var(--muted); transform:translateY(-2px);}
+
+  /* Scope module */
+  .scope-module{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:4px;
+    padding:20px;
+    position:relative;
+  }
+  .scope-header{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.08em;
+  }
+  .scope-header .rec{
+    display:flex; align-items:center; gap:6px; color:var(--amber);
+  }
+  .rec-dot{
+    width:6px; height:6px; border-radius:50%; background:var(--amber);
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+
+  canvas#scope{
+    width:100%; height:220px; display:block;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 21px, rgba(255,255,255,0.035) 22px),
+      repeating-linear-gradient(90deg, transparent, transparent 21px, rgba(255,255,255,0.035) 22px);
+    border-radius:2px;
+  }
+  .scope-footer{
+    display:flex; justify-content:space-between;
+    margin-top:12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--muted);
+    letter-spacing:0.06em;
+  }
+  .knob-row{
+    display:flex; gap:18px; margin-top:16px;
+  }
+  .knob{
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .knob-dial{
+    width:34px; height:34px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #333, #111 70%);
+    border:1px solid var(--panel-line);
+    position:relative;
+  }
+  .knob-dial::after{
+    content:'';
+    position:absolute; top:3px; left:50%;
+    width:2px; height:10px;
+    background:var(--cyan);
+    transform-origin:1px 14px;
+    transform:translateX(-50%) rotate(var(--rot, 20deg));
+  }
+  .knob-label{font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--muted); letter-spacing:0.05em;}
+
+  /* ---------- SECTION SHARED ---------- */
+  section{padding:120px 5vw;}
+  .section-inner{max-width:1280px; margin:0 auto;}
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    margin-bottom:56px; flex-wrap:wrap; gap:20px;
+    border-bottom:1px solid var(--panel-line);
+    padding-bottom:28px;
+  }
+  .section-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; color:var(--cyan);
+    letter-spacing:0.15em; text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h2{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:clamp(26px, 3.4vw, 40px);
+  }
+  .section-note{
+    font-size:14px; color:var(--muted); max-width:34ch; line-height:1.6;
+  }
+
+  /* ---------- MODULE GRID (products) ---------- */
+  .modules{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
+    gap:2px;
+    background:var(--panel-line);
+    border:1px solid var(--panel-line);
+  }
+  .module-card{
+    background:var(--ink);
+    padding:28px 24px;
+    display:flex; flex-direction:column; gap:16px;
+    transition:background .25s ease;
+    position:relative;
+  }
+  .module-card:hover{background:var(--panel);}
+  .module-hp{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; color:var(--muted); letter-spacing:0.1em;
+  }
+  .module-face{
+    height:120px;
+    border-radius:2px;
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .jack{
+    width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #444, #0a0a0a 70%);
+    border:1px solid #3a3a3f;
+    position:absolute;
+  }
+  .module-card h3{
+    font-family:'JetBrains Mono', monospace;
+    font-size:16px; font-weight:700;
+  }
+  .module-card p{
+    font-size:13.5px; color:var(--muted); line-height:1.6;
+  }
+  .module-price{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px; color:var(--amber);
+    margin-top:auto;
+  }
+
+  /* ---------- PROCESS ---------- */
+  .process-list{
+    display:flex; flex-direction:column;
+  }
+  .process-row{
+    display:grid;
+    grid-template-columns:120px 1fr 1fr;
+    gap:24px;
+    padding:28px 0;
+    border-bottom:1px solid var(--panel-line);
+    align-items:start;
+  }
+  @media (max-width:720px){ .process-row{grid-template-columns:1fr; gap:8px;} }
+  .process-stage{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; color:var(--muted); letter-spacing:0.08em;
+    padding-top:4px;
+  }
+  .process-row h4{
+    font-family:'JetBrains Mono', monospace;
+    font-size:17px; font-weight:600;
+  }
+  .process-row p{
+    font-size:14px; color:var(--muted); line-height:1.65;
+  }
+
+  /* ---------- SIGNAL FLOW / QUOTE ---------- */
+  .patchnote{
+    border-top:1px solid var(--panel-line);
+    border-bottom:1px solid var(--panel-line);
+    padding:80px 5vw;
+    text-align:center;
+  }
+  .patchnote blockquote{
+    font-family:'JetBrains Mono', monospace;
+    font-size:clamp(20px, 3vw, 30px);
+    max-width:20ch;
+    margin:0 auto;
+    line-height:1.4;
+  }
+  .patchnote blockquote span{color:var(--amber);}
+  .patchnote cite{
+    display:block; margin-top:20px;
+    font-style:normal; font-size:12px; color:var(--muted);
+    letter-spacing:0.06em;
+  }
+
+  /* ---------- FOOTER / CTA ---------- */
+  footer{
+    padding:100px 5vw 60px;
+    border-top:1px solid var(--panel-line);
+  }
+  .footer-cta{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    flex-wrap:wrap; gap:32px;
+    margin-bottom:80px;
+  }
+  .footer-cta h2{max-width:14ch;}
+  form.signup{
+    display:flex; gap:0; border:1px solid var(--panel-line); border-radius:2px; overflow:hidden;
+    max-width:380px; width:100%;
+  }
+  form.signup input{
+    flex:1; background:transparent; border:none; outline:none;
+    padding:14px 16px; color:var(--paper); font-family:'JetBrains Mono', monospace; font-size:13px;
+  }
+  form.signup input::placeholder{color:var(--muted);}
+  form.signup button{
+    background:var(--cyan); color:var(--ink); border:none;
+    font-family:'JetBrains Mono', monospace; font-weight:700; font-size:12px;
+    padding:0 20px; cursor:pointer; letter-spacing:0.05em;
+  }
+  .footer-bottom{
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px;
+    font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--muted); letter-spacing:0.04em;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span class="dot"></span>WAVEFORM MODULAR</div>
+  <div class="navlinks">
+    <a href="#modules">Modules</a>
+    <a href="#process">Process</a>
+    <a href="#signup">Notify Me</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">Batch 004 · Hand-soldered in small runs</div>
+      <h1>Voltage is <em>a material,</em><br>not a spec sheet.</h1>
+      <p class="lede">Waveform Modular builds eurorack instruments for people who patch by ear. No presets, no menus — just panels, jacks, and the sound of a circuit thinking out loud.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#modules">Browse the rack →</a>
+        <a class="btn btn-ghost" href="#signup">Get batch alerts</a>
+      </div>
+    </div>
+
+    <div class="scope-module">
+      <div class="scope-header">
+        <span>CH.1 — OUT</span>
+        <span class="rec"><span class="rec-dot"></span>LIVE SIGNAL</span>
+      </div>
+      <canvas id="scope"></canvas>
+      <div class="scope-footer">
+        <span>10ms/DIV</span>
+        <span>2V/DIV</span>
+        <span id="freqReadout">220 Hz</span>
+      </div>
+      <div class="knob-row">
+        <div class="knob"><div class="knob-dial" style="--rot:-40deg"></div><span class="knob-label">PITCH</span></div>
+        <div class="knob"><div class="knob-dial" style="--rot:10deg"></div><span class="knob-label">DECAY</span></div>
+        <div class="knob"><div class="knob-dial" style="--rot:70deg"></div><span class="knob-label">FOLD</span></div>
+        <div class="knob"><div class="knob-dial" style="--rot:-15deg"></div><span class="knob-label">MIX</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modules">
+  <div class="section-inner">
+    <div class="section-head">
+      <div>
+        <div class="section-tag">Current lineup</div>
+        <h2>Four modules. No filler.</h2>
+      </div>
+      <p class="section-note">Every module ships tested on the bench, panel graphics screen-printed in-house, firmware open where there is any.</p>
+    </div>
+
+    <div class="modules">
+      <div class="module-card">
+        <div class="module-hp">8HP · UTILITY</div>
+        <div class="module-face">
+          <div class="jack" style="top:16px; left:16px;"></div>
+          <div class="jack" style="top:16px; right:16px;"></div>
+          <div class="jack" style="bottom:16px; left:16px;"></div>
+        </div>
+        <h3>Undertow</h3>
+        <p>A slow, wandering random voltage source for when a patch needs to drift instead of step.</p>
+        <div class="module-price">$149</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-hp">14HP · VOICE</div>
+        <div class="module-face">
+          <div class="jack" style="top:16px; left:16px;"></div>
+          <div class="jack" style="bottom:16px; right:16px;"></div>
+        </div>
+        <h3>Coalpit</h3>
+        <p>A gritty complex oscillator built around wavefolding — three sounds live inside one core.</p>
+        <div class="module-price">$289</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-hp">6HP · LOGIC</div>
+        <div class="module-face">
+          <div class="jack" style="top:16px; right:16px;"></div>
+          <div class="jack" style="bottom:16px; left:16px;"></div>
+        </div>
+        <h3>Latch</h3>
+        <p>Four-channel Boolean logic for building rhythms out of comparisons instead of clocks.</p>
+        <div class="module-price">$119</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-hp">10HP · FILTER</div>
+        <div class="module-face">
+          <div class="jack" style="top:16px; left:16px;"></div>
+          <div class="jack" style="top:16px; right:16px;"></div>
+        </div>
+        <h3>Marrow</h3>
+        <p>A resonant low-pass gate that behaves more like a plucked string than a knob.</p>
+        <div class="module-price">$219</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="patchnote">
+  <blockquote>"It doesn't sound like <span>a synthesizer.</span> It sounds like a room."</blockquote>
+  <cite>— A NOTE WE GET A LOT, PARAPHRASED FROM MANY EMAILS</cite>
+</div>
+
+<section id="process">
+  <div class="section-inner">
+    <div class="section-head">
+      <div>
+        <div class="section-tag">How a module gets made</div>
+        <h2>Bench to rack.</h2>
+      </div>
+      <p class="section-note">Small batches, built in order, no dropshipping — if it's listed, it's already on the bench.</p>
+    </div>
+
+    <div class="process-list">
+      <div class="process-row">
+        <div class="process-stage mono">DESIGN</div>
+        <h4>Circuit first, panel second</h4>
+        <p>Every module starts as a breadboard patch that earns its place by sounding like nothing else in the case.</p>
+      </div>
+      <div class="process-row">
+        <div class="process-stage mono">PROTOTYPE</div>
+        <h4>Played for weeks, not days</h4>
+        <p>Prototypes live in the studio rack through several live sets before a single unit is scheduled for production.</p>
+      </div>
+      <div class="process-row">
+        <div class="process-stage mono">BUILD</div>
+        <h4>Hand-soldered, bench-tested</h4>
+        <p>Small runs of 40–80 units, each one calibrated and burned in before it goes in a box.</p>
+      </div>
+      <div class="process-row">
+        <div class="process-stage mono">SHIP</div>
+        <h4>Numbered and logged</h4>
+        <p>Every panel is serialized against the batch it came from, so we know exactly what's in your case.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer id="signup">
+  <div class="footer-cta">
+    <h2>Next batch drops when it's ready.</h2>
+    <form class="signup" onsubmit="event.preventDefault(); this.querySelector('button').textContent='On the list ✓'; this.querySelector('input').value='';">
+      <input type="email" placeholder="you@yourmodularsystem.com" required aria-label="Email address">
+      <button type="submit">Notify Me</button>
+    </form>
+  </div>
+  <div class="footer-bottom">
+    <span>WAVEFORM MODULAR — BENCH-BUILT IN SMALL BATCHES</span>
+    <span>THIS IS A DEMO SITE BUILT BY CLAUDE</span>
+  </div>
+</footer>
+
+<script>
+  // Oscilloscope animation — a wavefolded waveform drifting in pitch, like the hero module implies
+  const canvas = document.getElementById('scope');
+  const ctx = canvas.getContext('2d');
+  const freqReadout = document.getElementById('freqReadout');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * devicePixelRatio;
+    canvas.height = rect.height * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0;
+  function fold(v){
+    // simple wavefolder
+    while (v > 1 || v < -1){
+      if (v > 1) v = 2 - v;
+      if (v < -1) v = -2 - v;
+    }
+    return v;
+  }
+
+  function draw(){
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
+    ctx.clearRect(0,0,w,h);
+
+    const freq = 1.4 + Math.sin(t*0.15)*0.9;
+    freqReadout.textContent = Math.round(80 + freq*70) + ' Hz';
+
+    ctx.beginPath();
+    ctx.strokeStyle = '#5EEAD4';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#5EEAD4';
+    ctx.shadowBlur = 6;
+
+    for(let x=0; x<=w; x++){
+      const phase = (x/w) * Math.PI * 4 * freq + t;
+      let v = Math.sin(phase);
+      v = fold(v * (1.2 + Math.sin(t*0.2)*0.6));
+      const y = h/2 - v * (h*0.38);
+      if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // amber ghost trace (decay tail)
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,138,61,0.35)';
+    ctx.lineWidth = 1.5;
+    for(let x=0; x<=w; x++){
+      const phase = (x/w) * Math.PI * 4 * freq + t - 0.3;
+      let v = Math.sin(phase);
+      v = fold(v * (1.2 + Math.sin((t-0.3)*0.2)*0.6));
+      const y = h/2 - v * (h*0.38);
+      if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    if (!reduceMotion){
+      t += 0.02;
+      requestAnimationFrame(draw);
+    }
+  }
+  draw();
+</script>
+
+</body>
+</html>
